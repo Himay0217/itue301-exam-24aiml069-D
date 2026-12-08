@@ -1,34 +1,32 @@
-const express = require('express');
+const express   = require('express');
 const NodeCache = require('node-cache');
-const Doctor = require('../models/Doctor');
+const Doctor    = require('../models/Doctor');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 
 const router = express.Router();
 
-// Cache with 60-second TTL
-const cache = new NodeCache({ stdTTL: 60 });
+const cache    = new NodeCache({ stdTTL: 60 }); // 60-second TTL (Task 5)
 const CACHE_KEY = 'doctors:all';
 
-// GET /api/v1/doctors  — public (cached)
-router.get('/', async (req, res) => {
+// ── GET /api/v1/doctors  — public, cached ─────────────────────────────────────
+router.get('/', async (req, res, next) => {
   try {
     const cached = cache.get(CACHE_KEY);
     if (cached) {
-      // Serve from cache
-      return res.set('X-Cache', 'HIT').json({ success: true, doctors: cached });
+      return res.set('X-Cache', 'HIT').status(200).json({ success: true, doctors: cached });
     }
-    // Serve from DB
-    const doctors = await Doctor.find();
+    const doctors = await Doctor.find().lean(); // .lean() returns plain JS objects, safe to cache
     cache.set(CACHE_KEY, doctors);
-    res.set('X-Cache', 'MISS').json({ success: true, doctors });
+    res.set('X-Cache', 'MISS').status(200).json({ success: true, doctors });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    next(err);
   }
 });
 
-// PATCH /api/v1/doctors/:id  — doctor only; toggles isAvailable and invalidates cache
-router.patch('/:id', authGuard, authorize('doctor', 'admin'), async (req, res) => {
+// ── PATCH /api/v1/doctors/:id  — doctor or admin; toggles isAvailable ─────────
+// Also invalidates the cache so next GET is a MISS
+router.patch('/:id', authGuard, authorize('doctor', 'admin'), async (req, res, next) => {
   try {
     const doctor = await Doctor.findById(req.params.id);
     if (!doctor) {
@@ -36,14 +34,10 @@ router.patch('/:id', authGuard, authorize('doctor', 'admin'), async (req, res) =
     }
     doctor.isAvailable = !doctor.isAvailable;
     await doctor.save();
-    // Invalidate cache so next GET is a MISS with fresh data
-    cache.del(CACHE_KEY);
-    res.json({ success: true, doctor });
+    cache.del(CACHE_KEY); // invalidate so next GET fetches fresh data
+    res.status(200).json({ success: true, doctor });
   } catch (err) {
-    if (err.name === 'CastError') {
-      return res.status(400).json({ success: false, message: 'Invalid doctor id' });
-    }
-    res.status(500).json({ success: false, message: err.message });
+    next(err); // CastError → 400 handled centrally
   }
 });
 

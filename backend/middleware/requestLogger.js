@@ -1,4 +1,4 @@
-// Logs [METHOD] [PATH] [STATUS] [TIME ms] after the response is sent
+// Global: logs [METHOD] [PATH] [STATUS] [TIME ms] after response finishes
 const requestLogger = (req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {

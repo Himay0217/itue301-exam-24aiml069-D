@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 
-// Verifies Bearer JWT and attaches req.user = { id, role }
+// Verifies Bearer JWT; attaches req.user = { id, role }
+// Returns 401 if token is missing, invalid, or expired
 const authGuard = (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
