@@ -13,7 +13,10 @@ function NavBar() {
 
   return (
     <nav className="navbar">
-      <span className="navbar-brand">🏥 MediSlot</span>
+      <span className="navbar-brand">
+        <span className="navbar-brand-mark" aria-hidden="true">+</span>
+        MediSlot
+      </span>
       <div className="navbar-links">
         {token && (
           <NavLink to="/book" className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import NavBar from './components/NavBar';
@@ -6,7 +6,10 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import BookAppointmentPage from './pages/BookAppointmentPage';
 import MyAppointmentsPage from './pages/MyAppointmentsPage';
-import DoctorPanel from './pages/DoctorPanel'; // normal import (not lazy) for pre-lazy bundle size
+
+// Lazy-loaded — Vite splits DoctorPanel into its own chunk.
+// The chunk is only downloaded when a doctor navigates to /doctor.
+const DoctorPanel = lazy(() => import('./pages/DoctorPanel'));
 
 function App() {
   return (
@@ -29,10 +32,17 @@ function App() {
             </ProtectedRoute>
           } />
 
-          {/* Doctor only */}
+          {/* Lazy + role doctor — non-doctors are redirected to /my-appointments */}
           <Route path="/doctor" element={
             <ProtectedRoute requiredRole="doctor">
-              <DoctorPanel />
+              <Suspense fallback={
+                <div className="loading" style={{ padding: '48px 32px' }}>
+                  <div className="spinner" />
+                  Loading doctor tools…
+                </div>
+              }>
+                <DoctorPanel />
+              </Suspense>
             </ProtectedRoute>
           } />
         </Routes>
