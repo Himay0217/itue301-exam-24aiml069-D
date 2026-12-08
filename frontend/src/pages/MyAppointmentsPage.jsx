@@ -10,29 +10,24 @@ function MyAppointmentsPage() {
   const navigate = useNavigate();
 
   const [appointments, setAppointments] = useState([]);
-  const [loading, setLoading]           = useState(true);
-  const [error, setError]               = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState('');
 
-  // Client-side filter state
+  // Client-side filters — no extra API call when changed
   const [statusFilter, setStatusFilter] = useState('All');
-  const [typeFilter, setTypeFilter]     = useState('All');
+  const [typeFilter,   setTypeFilter]   = useState('All');
 
-  // Fetch appointments on mount
   useEffect(() => {
     const fetchAppts = async () => {
       try {
         const res = await fetch(`${API}/appointments/my`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (res.status === 401) {
-          logout();
-          navigate('/');
-          return;
-        }
+        if (res.status === 401) { logout(); navigate('/'); return; }
         const data = await res.json();
         if (!res.ok) throw new Error(data.message);
         setAppointments(data.appointments);
-      } catch (err) {
+      } catch {
         setError('Unable to load your appointments. Please try again.');
       } finally {
         setLoading(false);
@@ -41,7 +36,7 @@ function MyAppointmentsPage() {
     fetchAppts();
   }, [token]);
 
-  // Cancel an appointment and update state from response (no full re-fetch)
+  // Cancel — updates the single appointment in state from API response, no full re-fetch
   const handleCancel = async (appointmentNo) => {
     const appt = appointments.find((a) => a.appointmentNo === appointmentNo);
     if (!appt) return;
@@ -52,47 +47,56 @@ function MyAppointmentsPage() {
       });
       const data = await res.json();
       if (!res.ok) { alert(data.message); return; }
-      // Update only the cancelled appointment in state
-      setAppointments((prev) =>
-        prev.map((a) => (a._id === appt._id ? data.appointment : a))
-      );
+      setAppointments((prev) => prev.map((a) => (a._id === appt._id ? data.appointment : a)));
     } catch {
-      alert('Cancel failed');
+      alert('Cancel failed. Try again.');
     }
   };
 
-  // Client-side filtering — no extra API call
+  // Filter on already-fetched array
   const filtered = appointments.filter((a) =>
     (statusFilter === 'All' || a.status === statusFilter) &&
     (typeFilter   === 'All' || a.visitType === typeFilter)
   );
 
   return (
-    <div style={styles.container}>
-      <h2>My Appointments</h2>
+    <div className="page-wide">
+      <h1 className="page-title">My Appointments</h1>
 
-      {/* Filters */}
-      <div style={styles.filters}>
+      {/* Filter bar */}
+      <div className="filter-bar">
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          {['All','booked','checked-in','in-consultation','completed','cancelled'].map((s) => (
-            <option key={s}>{s}</option>
+          {['All', 'booked', 'checked-in', 'in-consultation', 'completed', 'cancelled'].map((s) => (
+            <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
           ))}
         </select>
         <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-          {['All','in-person','video'].map((t) => <option key={t}>{t}</option>)}
+          {['All', 'in-person', 'video'].map((t) => (
+            <option key={t} value={t}>{t === 'All' ? 'All Visit Types' : t}</option>
+          ))}
         </select>
+        {(statusFilter !== 'All' || typeFilter !== 'All') && (
+          <button style={{ background:'none', border:'none', color:'#2563eb', cursor:'pointer', fontSize:'0.88rem' }}
+            onClick={() => { setStatusFilter('All'); setTypeFilter('All'); }}>
+            Clear filters
+          </button>
+        )}
       </div>
 
-      {loading && <p>Loading…</p>}
-      {error   && <p style={styles.error}>{error}</p>}
+      {loading && <div className="loading"><div className="spinner" />Loading your appointments…</div>}
+      {error   && <div className="alert-error">{error}</div>}
 
-      {!loading && !error && filtered.length === 0 && <p>No appointments found.</p>}
+      {!loading && !error && filtered.length === 0 && (
+        <div className="empty-state">
+          <p>No appointments match your filters.</p>
+        </div>
+      )}
 
       {!loading && !error && filtered.map((appt) => (
         <AppointmentCard
           key={appt._id}
           appointmentNo={appt.appointmentNo}
-          doctorName={appt.doctorId?.name || 'Unknown'}
+          doctorName={appt.doctorId?.name || 'Unknown Doctor'}
           date={appt.date}
           timeSlot={appt.timeSlot}
           visitType={appt.visitType}
@@ -104,11 +108,5 @@ function MyAppointmentsPage() {
     </div>
   );
 }
-
-const styles = {
-  container: { maxWidth:'520px', margin:'32px auto', padding:'0 16px' },
-  filters:   { display:'flex', gap:'12px', marginBottom:'16px' },
-  error:     { color:'red' },
-};
 
 export default MyAppointmentsPage;

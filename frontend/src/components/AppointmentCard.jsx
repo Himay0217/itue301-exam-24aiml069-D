@@ -1,61 +1,80 @@
 import React from 'react';
 
-// Colour map for status badges
+// Colour map for status badges (blue, teal, orange, green, grey)
 const STATUS_COLORS = {
-  'booked':          '#1a73e8', // blue
-  'checked-in':      '#00897b', // teal
-  'in-consultation': '#f57c00', // orange
-  'completed':       '#388e3c', // green
-  'cancelled':       '#757575', // grey
+  'booked':          '#2563eb',
+  'checked-in':      '#0d9488',
+  'in-consultation': '#d97706',
+  'completed':       '#16a34a',
+  'cancelled':       '#6b7280',
 };
 
-// Formats a date to DD/MM/YYYY
+const STATUS_LABELS = {
+  'booked':          'Booked',
+  'checked-in':      'Checked In',
+  'in-consultation': 'In Consultation',
+  'completed':       'Completed',
+  'cancelled':       'Cancelled',
+};
+
+// Format ISO date string as DD/MM/YYYY using UTC fields to avoid timezone shift
 function formatDate(dateStr) {
   const d = new Date(dateStr);
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
+  const dd   = String(d.getUTCDate()).padStart(2, '0');
+  const mm   = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = d.getUTCFullYear();
   return `${dd}/${mm}/${yyyy}`;
 }
 
-// Presentational: receives data and onCancel, never calls the API itself
+// Presentational: receives props and an onCancel callback, never calls the API itself
 function AppointmentCard({ appointmentNo, doctorName, date, timeSlot, visitType, status, fee, onCancel }) {
-  const badgeColor = STATUS_COLORS[status] || '#757575';
+  const badgeColor = STATUS_COLORS[status] || '#6b7280';
 
   return (
-    <div style={styles.card}>
-      <div style={styles.header}>
-        <span style={styles.apptNo}>#{appointmentNo}</span>
-        {/* Status pill badge */}
-        <span style={{ ...styles.badge, background: badgeColor }}>{status}</span>
-        {/* VIDEO tag only for video visits */}
-        {visitType === 'video' && <span style={styles.videoTag}>VIDEO</span>}
+    <div className="appt-card">
+      {/* Header: ID, status badge, video tag */}
+      <div className="appt-card-header">
+        <span className="appt-no">#{appointmentNo}</span>
+        <span className="status-badge" style={{ background: badgeColor }}>
+          {STATUS_LABELS[status] || status}
+        </span>
+        {visitType === 'video' && <span className="video-tag">VIDEO</span>}
       </div>
 
-      <p style={styles.line}><strong>Doctor:</strong> {doctorName}</p>
-      <p style={styles.line}><strong>Date:</strong> {formatDate(date)}</p>
-      <p style={styles.line}><strong>Time Slot:</strong> {timeSlot}</p>
-      <p style={styles.line}><strong>Visit Type:</strong> {visitType}</p>
-      <p style={styles.line}><strong>Fee:</strong> ₹{fee}</p>
+      {/* Detail grid */}
+      <div className="appt-grid">
+        <div className="appt-field">
+          <span className="appt-field-label">Doctor</span>
+          <span className="appt-field-value">{doctorName}</span>
+        </div>
+        <div className="appt-field">
+          <span className="appt-field-label">Date</span>
+          <span className="appt-field-value">{formatDate(date)}</span>
+        </div>
+        <div className="appt-field">
+          <span className="appt-field-label">Time Slot</span>
+          <span className="appt-field-value">{timeSlot}</span>
+        </div>
+        <div className="appt-field">
+          <span className="appt-field-label">Visit Type</span>
+          <span className="appt-field-value" style={{ textTransform: 'capitalize' }}>{visitType}</span>
+        </div>
+        <div className="appt-field">
+          <span className="appt-field-label">Fee</span>
+          <span className="appt-field-value appt-fee">₹{fee}</span>
+        </div>
+      </div>
 
-      {/* Cancel button only when status is booked */}
+      {/* Cancel button — only when status is booked */}
       {status === 'booked' && (
-        <button style={styles.cancelBtn} onClick={() => onCancel(appointmentNo)}>
-          Cancel
-        </button>
+        <div className="appt-card-footer">
+          <button className="btn-danger" onClick={() => onCancel(appointmentNo)}>
+            Cancel Appointment
+          </button>
+        </div>
       )}
     </div>
   );
 }
-
-const styles = {
-  card:      { border:'1px solid #ddd', borderRadius:'8px', padding:'16px', marginBottom:'12px', background:'#fff', maxWidth:'480px' },
-  header:    { display:'flex', gap:'8px', alignItems:'center', marginBottom:'10px' },
-  apptNo:    { fontWeight:'bold', color:'#555' },
-  badge:     { color:'#fff', padding:'2px 10px', borderRadius:'12px', fontSize:'0.8rem' },
-  videoTag:  { background:'#6a1b9a', color:'#fff', padding:'2px 8px', borderRadius:'4px', fontSize:'0.75rem' },
-  line:      { margin:'4px 0', fontSize:'0.95rem' },
-  cancelBtn: { marginTop:'10px', background:'#e53935', color:'#fff', border:'none', padding:'6px 16px', borderRadius:'4px', cursor:'pointer' },
-};
 
 export default AppointmentCard;

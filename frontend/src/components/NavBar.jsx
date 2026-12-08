@@ -1,9 +1,9 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 function NavBar() {
-  const { token, role, logout } = useAuth();
+  const { token, role, user, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -12,26 +12,32 @@ function NavBar() {
   };
 
   return (
-    <nav style={styles.nav}>
-      <span style={styles.brand}>🏥 MediSlot</span>
-      <div style={styles.links}>
-        {token && <Link to="/book" style={styles.link}>Book</Link>}
-        {token && <Link to="/my-appointments" style={styles.link}>My Appointments</Link>}
-        {token && role === 'doctor' && <Link to="/doctor" style={styles.link}>Doctor Panel</Link>}
+    <nav className="navbar">
+      <span className="navbar-brand">🏥 MediSlot</span>
+      <div className="navbar-links">
         {token && (
-          <button onClick={handleLogout} style={styles.btn}>Logout</button>
+          <NavLink to="/book" className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
+            Book Appointment
+          </NavLink>
+        )}
+        {token && (
+          <NavLink to="/my-appointments" className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
+            My Appointments
+          </NavLink>
+        )}
+        {token && role === 'doctor' && (
+          <NavLink to="/doctor" className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
+            Doctor Panel
+          </NavLink>
+        )}
+        {token && (
+          <button className="nav-logout" onClick={handleLogout}>
+            Logout {user?.name ? `(${user.name.split(' ')[0]})` : ''}
+          </button>
         )}
       </div>
     </nav>
   );
 }
-
-const styles = {
-  nav:   { display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 24px', background:'#1a73e8', color:'#fff' },
-  brand: { fontWeight:'bold', fontSize:'1.2rem' },
-  links: { display:'flex', gap:'16px', alignItems:'center' },
-  link:  { color:'#fff', textDecoration:'none' },
-  btn:   { background:'transparent', border:'1px solid #fff', color:'#fff', padding:'4px 12px', cursor:'pointer', borderRadius:'4px' },
-};
 
 export default NavBar;
