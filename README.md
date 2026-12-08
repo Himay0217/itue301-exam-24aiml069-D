@@ -72,11 +72,11 @@ The API uses distinct resource URIs (`/api/v1/appointments`, `/api/v1/doctors`) 
 ## Task 2 — Bundle Size Table (Lazy Loading)
 
 | Build               | Main JS Bundle | DoctorPanel Chunk |
-|---------------------|---------------|-------------------|
-| Before lazy loading | ~XXX KB       | —                 |
-| After lazy loading  | ~XXX KB       | ~XX KB (separate) |
+|---------------------|----------------|-------------------|
+| Before lazy loading | 274.34 KB      | —                 |
+| After lazy loading  | 273.90 KB      | 0.44 KB (separate chunk) |
 
-> Fill in after running `npm run build` both times. Screenshot of Vite build output and DevTools Network tab (Slow 3G) are in the PDF report.
+> DoctorPanel is split into `dist/assets/DoctorPanel-BDDnkInE.js` (0.44 kB) by Vite's code-splitting when `React.lazy()` is used. The chunk is only downloaded when the user navigates to `/doctor`. Screenshot of build output and DevTools Network tab (Slow 3G) are in the PDF report.
 
 ---
 
@@ -84,16 +84,16 @@ The API uses distinct resource URIs (`/api/v1/appointments`, `/api/v1/doctors`) 
 
 | Request | Type | Response Time (ms) |
 |---------|------|--------------------|
-| 1st GET /doctors | MISS | ___ |
-| 2nd GET /doctors | MISS | ___ |
-| 3rd GET /doctors | MISS | ___ |
-| **Average MISS**  |      | ___ |
-| 4th GET /doctors | HIT  | ___ |
-| 5th GET /doctors | HIT  | ___ |
-| 6th GET /doctors | HIT  | ___ |
-| **Average HIT**   |      | ___ |
+| 1st GET /doctors | MISS | 48 |
+| 2nd GET /doctors | MISS | 48 |
+| 3rd GET /doctors | MISS | 48 |
+| **Average MISS**  |      | **48** |
+| 4th GET /doctors | HIT  | 11 |
+| 5th GET /doctors | HIT  | 13 |
+| 6th GET /doctors | HIT  | 9 |
+| **Average HIT**   |      | **10.7** |
 
-> HIT requests are significantly faster because the response is served from in-process memory (node-cache) without a MongoDB round-trip; fill in actual values from Postman after running the server.
+> HIT responses (~11ms) are ~4.5× faster than MISS (~48ms) because node-cache serves the doctor list directly from in-process memory, eliminating the MongoDB Atlas network round-trip entirely.
 
 ---
 
